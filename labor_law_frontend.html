@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>劳动法智能咨询系统</title>
+    <!-- 引入marked.js用于Markdown渲染 -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- 引入highlight.js用于代码高亮 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/highlight.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: flex;
+            height: 70vh;
+        }
+
+        .chat-section {
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #eee;
+        }
+
+        .search-section {
+            flex: 1;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #fafafa;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            max-width: 80%;
+        }
+
+        .user-message {
+            background: #007bff;
+            color: white;
+            margin-left: auto;
+            text-align: right;
+        }
+
+        .bot-message {
+            background: white;
+            border: 1px solid #ddd;
+            margin-right: auto;
+        }
+
+        .bot-message .markdown-content {
+            line-height: 1.6;
+        }
+
+        .bot-message .markdown-content h1,
+        .bot-message .markdown-content h2,
+        .bot-message .markdown-content h3 {
+            color: #2c3e50;
+            margin: 15px 0 10px 0;
+        }
+
+        .bot-message .markdown-content p {
+            margin: 10px 0;
+        }
+
+        .bot-message .markdown-content ul,
+        .bot-message .markdown-content ol {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+
+        .bot-message .markdown-content code {
+            background: #f4f4f4;
+            padding: 2px 4px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .bot-message .markdown-content pre {
+            background: #f4f4f4;
+            padding: 10px;
+            border-radius: 5px;
+            overflow-x: auto;
+            margin: 10px 0;
+        }
+
+        .bot-message .markdown-content blockquote {
+            border-left: 4px solid #007bff;
+            padding-left: 15px;
+            margin: 10px 0;
+            color: #666;
+        }
+
+        .streaming-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #007bff;
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+            margin-left: 5px;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.3; }
+            100% { opacity: 1; }
+        }
+
+        .chat-input {
+            padding: 20px;
+            border-top: 1px solid #eee;
+            background: white;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .input-group input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 25px;
+            font-size: 16px;
+            outline: none;
+        }
+
+        .input-group input:focus {
+            border-color: #007bff;
+            box-shadow: 0 0 0 2px rgba(0,123,255,0.25);
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #0056b3;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #545b62;
+        }
+
+        .search-box {
+            margin-bottom: 20px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+
+        .search-results {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .search-result {
+            background: white;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border-left: 4px solid #007bff;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .search-result h4 {
+            color: #2c3e50;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        .search-result p {
+            color: #666;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        .relevant-articles {
+            margin-top: 15px;
+            padding: 15px;
+            background: #e3f2fd;
+            border-radius: 8px;
+            border-left: 4px solid #2196f3;
+        }
+
+        .relevant-articles h4 {
+            color: #1976d2;
+            margin-bottom: 10px;
+        }
+
+        .article-item {
+            background: white;
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 5px;
+            font-size: 12px;
+        }
+
+        .settings {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+        }
+
+        .settings label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .settings select, .settings input[type="checkbox"] {
+            margin-bottom: 10px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+        .status {
+            padding: 10px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        .status.online {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.offline {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+                height: auto;
+            }
+            
+            .search-section {
+                border-right: none;
+                border-top: 1px solid #eee;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>劳动法智能咨询系统</h1>
+            <p>基于FAISS向量数据库和本地LLM的智能法律咨询服务</p>
+        </div>
+
+        <div class="main-content">
+            <div class="chat-section">
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message bot-message">
+                        <strong>劳动法助手：</strong>您好！我是您的劳动法智能助手。您可以向我咨询任何关于劳动法的问题，我会基于相关法律条文为您提供专业的解答。
+                    </div>
+                </div>
+                
+                <div class="loading" id="loading">
+                    <p>🤔 正在思考中，请稍候...</p>
+                </div>
+                
+                <div class="chat-input">
+                    <div class="input-group">
+                        <input type="text" id="messageInput" placeholder="请输入您的劳动法问题..." onkeypress="handleKeyPress(event)">
+                        <button class="btn btn-primary" onclick="sendMessage()">发送</button>
+                        <button class="btn btn-secondary" onclick="clearChat()">清空</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="search-section">
+                <div class="status" id="systemStatus">
+                    <span>系统状态检查中...</span>
+                </div>
+
+                <div class="settings">
+                    <label>模型选择：</label>
+                    <select id="modelSelect">
+                        <option value="qwen3:1.7b" selected>Qwen3 1.7B</option>
+                        <option value="deepseek-r1:1.5b">DeepSeek-R1 1.5B</option>
+                        <option value="qwen2.5:1.5b">Qwen2.5 1.5B</option>
+                        <option value="llama3.2:1b">Llama3.2 1B</option>
+                    </select>
+
+                    <label>
+                        <input type="checkbox" id="useRag" checked> 启用RAG检索
+                    </label>
+
+                    <label>
+                        <input type="checkbox" id="useStream" checked> 启用流式输出
+                    </label>
+
+                    <label>检索条文数量：</label>
+                    <select id="topK">
+                        <option value="3">3条</option>
+                        <option value="5" selected>5条</option>
+                        <option value="10">10条</option>
+                    </select>
+                </div>
+
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="搜索法律条文..." onkeypress="handleSearchKeyPress(event)">
+                    <button class="btn btn-primary" onclick="searchArticles()" style="width: 100%;">搜索条文</button>
+                </div>
+
+                <div class="search-results" id="searchResults">
+                    <p style="text-align: center; color: #666; padding: 20px;">在上方输入关键词搜索相关法律条文</p>
+                </div>
+            </div>
+        </div>
+        <div class="upload-section">
+            <h2>新增法律文件</h2>
+            <div class="upload-input-group">
+                <input type="file" id="legalDocUpload" accept=".docx">
+                <button class="btn btn-primary" id="uploadButton">上传并处理</button>
+            </div>
+            <div class="upload-status" id="uploadStatus"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000/api';
+        const legalDocUpload = document.getElementById('legalDocUpload');
+        const uploadButton = document.getElementById('uploadButton');
+        const uploadStatus = document.getElementById('uploadStatus');
+
+        // 页面加载时检查系统状态
+        window.onload = function() {
+            checkSystemHealth();
+        };
+
+        // 处理文件上传
+        uploadButton.addEventListener('click', async () => {
+            const file = legalDocUpload.files[0];
+            if (!file) {
+                uploadStatus.textContent = '请选择一个 .docx 文件。';
+                uploadStatus.style.color = 'orange';
+                return;
+            }
+
+            if (!file.name.endsWith('.docx')) {
+                uploadStatus.textContent = '只支持 .docx 格式的文件。';
+                uploadStatus.style.color = 'orange';
+                return;
+            }
+
+            uploadStatus.textContent = '正在上传并处理文件...';
+            uploadStatus.style.color = 'blue';
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch(`${API_BASE}/upload_legal_document`, {
+                    method: 'POST',
+                    body: formData,
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    uploadStatus.textContent = `上传成功: ${result.message}`;
+                    uploadStatus.style.color = 'green';
+                    // 可以在这里添加重新加载数据库的逻辑，或者提示用户刷新页面
+                } else {
+                    uploadStatus.textContent = `上传失败: ${result.detail || '未知错误'}`;
+                    uploadStatus.style.color = 'red';
+                }
+            } catch (error) {
+                console.error('文件上传错误:', error);
+                uploadStatus.textContent = `文件上传失败: ${error.message}`;
+                uploadStatus.style.color = 'red';
+            }
+        });
+
+        // 检查系统健康状态
+        async function checkSystemHealth() {
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                const data = await response.json();
+                
+                const statusEl = document.getElementById('systemStatus');
+                if (data.status === 'healthy' && data.vector_db && data.ollama) {
+                    statusEl.className = 'status online';
+                    statusEl.innerHTML = '✅ 系统正常运行';
+                } else {
+                    statusEl.className = 'status offline';
+                    let issues = [];
+                    if (!data.vector_db) issues.push('向量数据库');
+                    if (!data.ollama) issues.push('Ollama服务');
+                    statusEl.innerHTML = `⚠️ 系统异常: ${issues.join(', ')}不可用`;
+                }
+            } catch (error) {
+                const statusEl = document.getElementById('systemStatus');
+                statusEl.className = 'status offline';
+                statusEl.innerHTML = '❌ 无法连接到后端服务';
+            }
+        }
+
+        // 发送消息
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            // 添加用户消息到聊天界面
+            addMessage(message, 'user');
+            input.value = '';
+            
+            const useStream = document.getElementById('useStream').checked;
+            
+            if (useStream) {
+                await sendStreamMessage(message);
+            } else {
+                await sendNormalMessage(message);
+            }
+        }
+
+        // 流式消息发送
+        async function sendStreamMessage(message) {
+            // 创建机器人消息容器
+            const botMessageDiv = createBotMessage();
+            const contentDiv = botMessageDiv.querySelector('.message-content');
+            
+            try {
+                const response = await fetch(`${API_BASE}/chat`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        question: message,
+                        model: document.getElementById('modelSelect').value,
+                        use_rag: document.getElementById('useRag').checked,
+                        top_k: parseInt(document.getElementById('topK').value),
+                        stream: true
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let buffer = '';
+                let fullContent = '';
+                let relevantArticles = [];
+
+                while (true) {
+                    const { value, done } = await reader.read();
+                    if (done) break;
+
+                    buffer += decoder.decode(value, { stream: true });
+                    const lines = buffer.split('\n');
+                    buffer = lines.pop(); // 保留不完整的行
+
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            try {
+                                const data = JSON.parse(line.slice(6));
+                                
+                                if (data.type === 'articles') {
+                                    relevantArticles = data.content;
+                                } else if (data.content) {
+                                    fullContent += data.content;
+                                    // 实时渲染Markdown
+                                    renderMarkdownContent(contentDiv, fullContent, !data.done);
+                                }
+                                
+                                if (data.done) {
+                                    // 添加相关条文
+                                    if (relevantArticles.length > 0) {
+                                        addRelevantArticles(botMessageDiv, relevantArticles);
+                                    }
+                                    return;
+                                }
+                            } catch (e) {
+                                console.error('解析SSE数据失败:', e);
+                            }
+                        }
+                    }
+                }
+            } catch (error) {
+                contentDiv.innerHTML = '<strong>劳动法助手：</strong>抱歉，网络连接出现问题，请稍后重试。';
+                console.error('Stream error:', error);
+            }
+        }
+
+        // 普通消息发送
+        async function sendNormalMessage(message) {
+            showLoading(true);
+            
+            try {
+                const response = await fetch(`${API_BASE}/chat`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        question: message,
+                        model: document.getElementById('modelSelect').value,
+                        use_rag: document.getElementById('useRag').checked,
+                        top_k: parseInt(document.getElementById('topK').value),
+                        stream: false
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    addMessage(data.answer, 'bot', data.relevant_articles);
+                } else {
+                    addMessage(`抱歉，出现错误：${data.detail}`, 'bot');
+                }
+            } catch (error) {
+                addMessage('抱歉，网络连接出现问题，请稍后重试。', 'bot');
+                console.error('Error:', error);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // 搜索法律条文
+        async function searchArticles() {
+            const query = document.getElementById('searchInput').value.trim();
+            if (!query) return;
+            
+            const resultsEl = document.getElementById('searchResults');
+            resultsEl.innerHTML = '<p style="text-align: center; color: #666;">搜索中...</p>';
+            
+            try {
+                const response = await fetch(`${API_BASE}/search`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        query: query,
+                        top_k: 10
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.results.length > 0) {
+                    displaySearchResults(data.results);
+                } else {
+                    resultsEl.innerHTML = '<p style="text-align: center; color: #666;">未找到相关条文</p>';
+                }
+            } catch (error) {
+                resultsEl.innerHTML = '<p style="text-align: center; color: #f00;">搜索失败</p>';
+                console.error('Search error:', error);
+            }
+        }
+
+        // 显示搜索结果
+        function displaySearchResults(results) {
+            const resultsEl = document.getElementById('searchResults');
+            resultsEl.innerHTML = '';
+            
+            results.forEach(result => {
+                const div = document.createElement('div');
+                div.className = 'search-result';
+                div.innerHTML = `
+                    <h4>${result.law_name} ${result.article_number ? '第' + result.article_number + '条' : ''}</h4>
+                    <p><strong>章节：</strong>${result.chapter || '无'}</p>
+                    <p><strong>内容：</strong>${result.content.substring(0, 200)}${result.content.length > 200 ? '...' : ''}</p>
+                    <p><strong>相似度：</strong>${(result.score * 100).toFixed(1)}%</p>
+                `;
+                resultsEl.appendChild(div);
+            });
+        }
+
+        // 创建机器人消息容器
+        function createBotMessage() {
+            const messagesEl = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message bot-message';
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            contentDiv.innerHTML = '<strong>劳动法助手：</strong><span class="streaming-indicator"></span>';
+            
+            messageDiv.appendChild(contentDiv);
+            messagesEl.appendChild(messageDiv);
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+            
+            return messageDiv;
+        }
+
+        // 渲染Markdown内容
+        function renderMarkdownContent(contentDiv, markdownText, isStreaming = false) {
+            try {
+                // 配置marked选项
+                marked.setOptions({
+                    highlight: function(code, lang) {
+                        if (lang && hljs.getLanguage(lang)) {
+                            return hljs.highlight(code, { language: lang }).value;
+                        }
+                        return hljs.highlightAuto(code).value;
+                    },
+                    breaks: true,
+                    gfm: true
+                });
+
+                const htmlContent = marked.parse(markdownText);
+                const streamingIndicator = isStreaming ? '<span class="streaming-indicator"></span>' : '';
+                
+                contentDiv.innerHTML = `
+                    <strong>劳动法助手：</strong>
+                    <div class="markdown-content">${htmlContent}</div>
+                    ${streamingIndicator}
+                `;
+            } catch (error) {
+                console.error('Markdown渲染失败:', error);
+                contentDiv.innerHTML = `<strong>劳动法助手：</strong>${markdownText}`;
+            }
+        }
+
+        // 添加相关条文
+        function addRelevantArticles(messageDiv, relevantArticles) {
+            if (!relevantArticles || relevantArticles.length === 0) return;
+            
+            const articlesDiv = document.createElement('div');
+            articlesDiv.className = 'relevant-articles';
+            articlesDiv.innerHTML = '<h4>📚 参考条文：</h4>';
+            
+            relevantArticles.forEach((article, index) => {
+                const articleDiv = document.createElement('div');
+                articleDiv.className = 'article-item';
+                articleDiv.innerHTML = `
+                    <strong>${article.law_name}</strong>
+                    ${article.article_number ? ' 第' + article.article_number + '条' : ''}
+                    ${article.chapter ? ' (' + article.chapter + ')' : ''}
+                    <br>
+                    ${article.content.substring(0, 150)}${article.content.length > 150 ? '...' : ''}
+                `;
+                articlesDiv.appendChild(articleDiv);
+            });
+            
+            messageDiv.appendChild(articlesDiv);
+        }
+
+        // 添加消息到聊天界面（兼容旧版本）
+        function addMessage(content, type, relevantArticles = []) {
+            const messagesEl = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}-message`;
+            
+            if (type === 'user') {
+                messageDiv.innerHTML = `<strong>您：</strong>${content}`;
+            } else {
+                const contentDiv = document.createElement('div');
+                contentDiv.className = 'message-content';
+                
+                // 渲染Markdown内容
+                renderMarkdownContent(contentDiv, content);
+                messageDiv.appendChild(contentDiv);
+                
+                // 添加相关条文
+                addRelevantArticles(messageDiv, relevantArticles);
+            }
+            
+            messagesEl.appendChild(messageDiv);
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+        }
+
+        // 显示/隐藏加载状态
+        function showLoading(show) {
+            document.getElementById('loading').style.display = show ? 'block' : 'none';
+        }
+
+        // 清空聊天记录
+        function clearChat() {
+            const messagesEl = document.getElementById('chatMessages');
+            messagesEl.innerHTML = `
+                <div class="message bot-message">
+                    <strong>劳动法助手：</strong>您好！我是您的劳动法智能助手。您可以向我咨询任何关于劳动法的问题，我会基于相关法律条文为您提供专业的解答。
+                </div>
+            `;
+        }
+
+        // 处理回车键
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        function handleSearchKeyPress(event) {
+            if (event.key === 'Enter') {
+                searchArticles();
+            }
+        }
+
+        // 定期检查系统状态
+        setInterval(checkSystemHealth, 30000); // 每30秒检查一次
+    </script>
+</body>
+</html>
